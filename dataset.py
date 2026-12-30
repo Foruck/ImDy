@@ -533,7 +533,7 @@ def get_preprocess_fn(config, device):
                         data['mkr_adb'].append(torch.cat(tmp, dim=1))
                 else:
                     if batch['torque'][i].shape[-1] == 69:
-                        data['mkr_imdy'],append(torch.cat([
+                        data['mkr_imdy'].append(torch.cat([
                             batch['mkr'][i][bidx + j, None][:, :, mkr_sel] for j in range(past_kf + fut_kf + 2)
                         ], dim=1))
                     else:

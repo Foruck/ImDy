@@ -18,9 +18,12 @@ class metricLayer(nn.Module):
         }
     
     def L2_grf(self, batch, output):
-        err     = torch.linalg.vector_norm(batch['torque'] - output['torque'], dim=-1)
-        rel     = err / batch['torque'].abs()
-        lambda_ = err / batch['weight'][:, None, None, None]
+        # GRF has shape (batch, frames, feet, xyz). Reduce xyz only.
+        err = torch.linalg.vector_norm(batch['grf'] - output['grf'], dim=-1)
+        target = torch.linalg.vector_norm(batch['grf'], dim=-1)
+        # Match MSE_grf's zero-force convention for swing frames.
+        rel = err / (torch.where(target == 0, err, target) + 1e-8)
+        lambda_ = err / batch['weight'].reshape(-1, 1, 1)
         return {
             'L2_grf': err.mean(), 
             'RelL2_grf': rel.mean(),

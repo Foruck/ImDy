@@ -1,17 +1,20 @@
-import os
-import joblib
-import numpy as np
-import tqdm
+from pathlib import Path
 
-imdy_train = []
-for item in os.listdir('data/imdy_train'):
-    if 'cand' not in item: 
-        nf = joblib.load(f'data/imdy_train/{item}')['mvel'].shape[0]
-        imdy_train.append((f'imdy_train/{item}', nf))
-joblib.dump(imdy_train, f'data/imdy_train/cand.pkl')
-imdy_test = []
-for item in os.listdir('dataimdy_test'):
-    if 'cand' not in item: 
-        nf = joblib.load(f'data/imdy_test/{item}')['mvel'].shape[0]
-        imdy_test.append((f'imdy_test/{item}', nf))
-joblib.dump(imdy_train, f'data/imdy_test/cand.pkl')
+import joblib
+
+
+def generate_candidates(directory):
+    candidates = []
+    for path in sorted(directory.glob('*.pkl')):
+        if path.name == 'cand.pkl':
+            continue
+        # convert.py writes marker positions; onDiskDataset resolves each
+        # sample relative to the directory containing cand.pkl.
+        frames = joblib.load(path)['mpos'].shape[0]
+        candidates.append((path.name, frames))
+    joblib.dump(candidates, directory / 'cand.pkl')
+
+
+if __name__ == '__main__':
+    for split in ('train', 'test'):
+        generate_candidates(Path('data') / f'imdy_{split}')

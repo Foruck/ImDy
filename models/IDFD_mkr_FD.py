@@ -120,13 +120,14 @@ class mkrIDFD_FD(nn.Module):
 
             fd_input[key] = batch[key].flatten(2) # N, J, L*3
             if key == 'torque':
+                # Concatenate before replacing rows so the loss keeps the original targets.
+                fd_input[key] = torch.cat([fd_input[key], output['torque'][num_good:].flatten(2)])
                 if batch.get('gt_ratio', 0.8) < 1:
                     fd_input[key][idx] = output['torque'][idx].flatten(2)
-                fd_input[key] = torch.cat([fd_input[key], output['torque'][num_good:].flatten(2)])
             elif key == 'grf_pre':
+                fd_input[key] = torch.cat([fd_input[key], output['grf'][num_good:, :1].flatten(2)])
                 if batch.get('gt_ratio', 0.8) < 1:
                     fd_input[key][idx] = output['grf'][idx, :1].flatten(2)
-                fd_input[key] = torch.cat([fd_input[key], output['grf'][num_good:, :1].flatten(2)])
             fd_input[key] = self.FD_inProj[key](fd_input[key])
         fd_feat            = torch.cat([v for v in fd_input.values()], dim=1).permute(1, 0, 2)
         fd_output          = self.FD_net(fd_input['mkr_pre'].permute(1, 0, 2), fd_feat)

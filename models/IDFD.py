@@ -111,13 +111,14 @@ class IDFD(nn.Module):
             for key in self.inkeys_fd:
                 fd_input.append(batch[key].flatten(1))
                 if key == 'torque':
+                    # Concatenate before replacing rows so the loss keeps the original targets.
+                    fd_input[-1] = torch.cat([fd_input[-1], output['torque'][num_good:].flatten(1)])
                     if batch.get('gt_ratio', 0.8) < 1:
                         fd_input[-1][idx] = output['torque'][idx].flatten(1)
-                    fd_input[-1] = torch.cat([fd_input[-1], output['torque'][num_good:].flatten(1)])
                 if key == 'grf_pre':
+                    fd_input[-1] = torch.cat([fd_input[-1], output['grf'][num_good:, :1].flatten(1)])
                     if batch.get('gt_ratio', 0.8) < 1:
                         fd_input[-1][idx] = output['grf'][idx, :1].flatten(1)
-                    fd_input[-1] = torch.cat([fd_input[-1], output['grf'][num_good:, :1].flatten(1)])
             if self.with_intermediate:
                 fd_input.append(id_feat)
             fd_input  = torch.cat(fd_input, dim=-1)

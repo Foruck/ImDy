@@ -600,7 +600,8 @@ def get_preprocess_fn(config, device):
 def get_collate_fn(config):
     past_kf    = config.get('PAST_KF', 2)
     fut_kf     = config.get('FUTURE_KF', 2)
-    if config.get('MODE', 'raw') in ['raw']:
+    mode = config.get('MODE', 'raw')
+    if mode == 'raw':
         def collate_fn(data):
             batch_good = defaultdict(list)
             batch_bad  = defaultdict(list)
@@ -645,7 +646,7 @@ def get_collate_fn(config):
             })
             return batch
         return collate_fn
-    elif config.get('MODE', 'raw') in ['adb', 'mkr', 'mix']:
+    elif mode in ['adb', 'mkr', 'mix']:
         def collate_fn(data):
             b = len(data)
             batch = defaultdict(list)
@@ -653,9 +654,14 @@ def get_collate_fn(config):
                 batch['mkr'].append(data[i]['mkr'])
                 batch['grf'].append(data[i]['grf'])
                 batch['torque'].append(data[i]['torque'])
-                batch['weight'] += [data[i]['weight'] for _ in range(data[i]['mkr'].shape[0] - past_kf - fut_kf - 2)]
                 batch['root'].append(data[i]['root'])
-                batch['fd'].append(data[i]['fd'])
+                if mode == 'mix':
+                    # Mixed preprocessing expands weights after splitting by source.
+                    batch['fd'].append(data[i]['fd'])
+                    batch['weight'].append(data[i]['weight'])
+                else:
+                    windows = data[i]['mkr'].shape[0] - past_kf - fut_kf - 2
+                    batch['weight'].extend([data[i]['weight']] * windows)
             return batch
         return collate_fn
     else:

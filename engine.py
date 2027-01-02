@@ -78,13 +78,15 @@ def calc_norm(data_loader, preprocess_fn, device, config):
         config_identifier += '_full'
     config_identifier = config.get('norm_name', config_identifier)
     
+    # These inputs bypass normalization. Marker counts can differ across batches.
+    unnormalized = ('mkr', 'mvel', 'mkr_pre', 'mkr_post', 'weight')
     mean_std = {}
     if os.path.exists(f'data/norm_{config_identifier}.pkl'):
         mean_std  = {k: (v[0].float().to(device), v[1].float().to(device)) for k, v in joblib.load(f'data/norm_{config_identifier}.pkl').items()}
         out_dkeys = config.get('out_dkeys', [])
         past_kf   = config.get('PAST_KF', 2)
         for k in out_dkeys:
-            if k in mean_std or k in ['mkr', 'mvel', 'mkr_pre', 'mkr_post', 'weight']: continue
+            if k in mean_std or k in unnormalized: continue
             orikey, suffix = k.split('_')
             if k == 'grf_pre':
                 mean_std[k] = mean_std[orikey][0][:1], mean_std[orikey][1][:1]
@@ -98,8 +100,9 @@ def calc_norm(data_loader, preprocess_fn, device, config):
         cnt = 0
         for batch in tqdm.tqdm(data_loader):
             batch = preprocess_fn(batch)
-            for key in batch.keys():
-                data[key].append(batch[key].cpu())
+            for key, value in batch.items():
+                if key not in unnormalized:
+                    data[key].append(value.cpu())
             cnt += 1
         for key in data.keys():
             data[key]     = torch.cat(data[key])
